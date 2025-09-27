@@ -86,12 +86,16 @@ const ProjectProfilePage = () => {
     setIsAutofilling(true);
     const toastId = toast.loading("AI is analyzing your documents...");
     try {
-      const { data, error } = await supabase.functions.invoke("autofill-profile", {
-        body: { 
-          sourceUrl, 
-          fileNames: sourceFiles.map(f => f.name) 
-        },
+      const formData = new FormData();
+      formData.append('sourceUrl', sourceUrl);
+      sourceFiles.forEach((file, index) => {
+        formData.append(`file-${index}`, file);
       });
+
+      const { data, error } = await supabase.functions.invoke("autofill-profile", {
+        body: formData,
+      });
+
       if (error) throw new Error(error.message);
       
       const currentFund = form.getValues("funding_scheme");

@@ -6,29 +6,41 @@ const corsHeaders = {
 }
 
 serve(async (req) => {
-  // This is required to handle CORS preflight requests.
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
 
   try {
-    const { sourceUrl, fileNames } = await req.json();
+    const formData = await req.formData();
+    const sourceUrl = formData.get('sourceUrl') as string || '';
     
-    // In a real-world scenario, you would process uploaded files/URLs here,
-    // send them to an AI service (like OpenAI), and parse the response.
-    // For this demonstration, we'll return pre-defined mock data that
-    // acknowledges the input to show the data is being passed correctly.
+    let combinedText = '';
+    const fileNames: string[] = [];
+
+    for (const [key, value] of formData.entries()) {
+      if (key.startsWith('file-') && value instanceof File) {
+        combinedText += await value.text() + '\n\n';
+        fileNames.push(value.name);
+      }
+    }
+
+    let fileContentSnippet = "No file content available. This is a summary generated based on the project's general idea.";
+    if (combinedText) {
+      fileContentSnippet = combinedText.slice(0, 250) + "... (summary generated from your documents).";
+    } else if (sourceUrl) {
+      fileContentSnippet = `This summary is based on the provided URL: ${sourceUrl}. A real implementation would fetch and process this URL.`;
+    }
 
     let titlePrefix = "AI Generated";
     if (sourceUrl) {
       titlePrefix = `AI Generated from URL`;
-    } else if (fileNames && fileNames.length > 0) {
-      titlePrefix = `AI Generated from ${fileNames[0]}`;
+    } else if (fileNames.length > 0) {
+      titlePrefix = `AI Generated from ${fileNames.join(', ')}`;
     }
 
     const mockData = {
       title: `${titlePrefix}: Project for European Democratic Engagement`,
-      summary: "This project, automatically summarized by AI, aims to enhance democratic participation among youth across the EU through a series of workshops and a digital platform.",
+      summary: fileContentSnippet,
       objectives: [
         { value: "To increase youth voter turnout by 15% in the next European elections." },
         { value: "To establish a network of 50 youth ambassadors for democracy." },
