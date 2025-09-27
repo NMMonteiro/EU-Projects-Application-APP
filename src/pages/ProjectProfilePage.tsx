@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { projectProfileSchema, ProjectProfileValues } from "@/lib/schemas";
@@ -12,12 +13,23 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { FormFieldArray } from "@/components/project-profile/FormFieldArray";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
+import { Label } from "@/components/ui/label";
+import { Sparkles } from "lucide-react";
 
 const ProjectProfilePage = () => {
+  const [sourceFiles, setSourceFiles] = useState<File[]>([]);
+  const [sourceUrl, setSourceUrl] = useState<string>("");
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files) {
+      setSourceFiles(Array.from(event.target.files));
+    }
+  };
+
   const form = useForm<ProjectProfileValues>({
     resolver: zodResolver(projectProfileSchema),
     defaultValues: {
@@ -49,6 +61,39 @@ const ProjectProfilePage = () => {
       <p className="mt-1 text-gray-600">
         Define your core project data here. This information will be reused across all funding applications.
       </p>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>AI Assistant: Source Information</CardTitle>
+          <CardDescription>Upload documents or provide a URL for the AI to auto-fill the project profile.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="source-files">Upload Documents (PDF, Word)</Label>
+            <Input id="source-files" type="file" multiple onChange={handleFileChange} accept=".pdf,.doc,.docx" />
+            {sourceFiles.length > 0 && (
+              <div className="text-sm text-muted-foreground mt-2">
+                <p>Selected files:</p>
+                <ul className="list-disc pl-5">
+                  {sourceFiles.map((file) => (
+                    <li key={file.name}>{file.name}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="source-url">Or provide a URL</Label>
+            <Input id="source-url" type="url" placeholder="https://example.com/project-info" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} />
+          </div>
+        </CardContent>
+        <CardFooter>
+          <Button onClick={() => toast.info("AI auto-fill is coming soon!")}>
+            <Sparkles className="mr-2 h-4 w-4" />
+            Auto-fill with AI
+          </Button>
+        </CardFooter>
+      </Card>
 
       <Card className="mt-6">
         <CardHeader>
