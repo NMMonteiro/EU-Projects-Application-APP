@@ -2,7 +2,6 @@ import { useLocation, Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download, FileText } from "lucide-react";
-import * as htmlToDocxModule from 'html-to-docx';
 import { marked } from 'marked';
 import { useEffect, useState } from "react";
 
@@ -33,10 +32,10 @@ const ApplicationPreviewPage = () => {
   const handleDownloadDocx = async () => {
     if (!applicationHtml) return;
 
-    // The library is a CJS module, so we need to access the default export correctly.
-    const converter = (htmlToDocxModule as any).default || htmlToDocxModule;
+    // Dynamically import the library to avoid bundling issues.
+    const HTMLtoDOCX = (await import('html-to-docx')).default;
     
-    const fileBuffer = await converter(applicationHtml, undefined, {
+    const fileBuffer = await HTMLtoDOCX(applicationHtml, undefined, {
       table: { row: { cantSplit: true } },
       footer: true,
       pageNumber: true,
