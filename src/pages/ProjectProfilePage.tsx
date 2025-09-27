@@ -117,9 +117,18 @@ const ProjectProfilePage = () => {
     const toastId = toast.loading("AI is generating project output ideas...");
     try {
       const projectProfile = form.getValues();
-      const { data, error } = await supabase.functions.invoke("generate-outputs", {
-        body: { projectProfile },
+      const formData = new FormData();
+      
+      formData.append('projectProfile', JSON.stringify(projectProfile));
+      formData.append('sourceUrl', sourceUrl);
+      sourceFiles.forEach((file, index) => {
+        formData.append(`file-${index}`, file);
       });
+
+      const { data, error } = await supabase.functions.invoke("generate-outputs", {
+        body: formData,
+      });
+
       if (error) throw new Error(error.message);
       setSuggestedOutputs(data);
       toast.success("Here are some output ideas!", { id: toastId });
