@@ -8,6 +8,7 @@ export const partnerSchema = z.object({
 
 export const projectProfileSchema = z.object({
   title: z.string().min(1, "Project title is required."),
+  funding_scheme: z.string().min(1, "Funding scheme is required."),
   summary: z.string().min(1, "Project summary is required."),
   objectives: z.array(z.object({ value: z.string().min(1, "Objective cannot be empty.") })),
   activities: z.array(z.object({ value: z.string().min(1, "Activity cannot be empty.") })),

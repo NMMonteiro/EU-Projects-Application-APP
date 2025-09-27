@@ -20,6 +20,14 @@ import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { Sparkles, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { funds } from "@/lib/constants";
 
 const ProjectProfilePage = () => {
   const [sourceFiles, setSourceFiles] = useState<File[]>([]);
@@ -36,6 +44,7 @@ const ProjectProfilePage = () => {
     resolver: zodResolver(projectProfileSchema),
     defaultValues: {
       title: "Project Alpha: Democratic Resilience",
+      funding_scheme: "",
       summary: "",
       objectives: [{ value: "" }],
       activities: [{ value: "" }],
@@ -60,16 +69,12 @@ const ProjectProfilePage = () => {
     const toastId = toast.loading("AI is analyzing your documents...");
 
     try {
-      // In a real app, you'd send the files/URL in the body.
-      // Our mock function doesn't require any input for now.
       const { data, error } = await supabase.functions.invoke("autofill-profile");
 
       if (error) {
         throw new Error(error.message);
       }
 
-      // The data from the function should match the form structure.
-      // We use form.reset to update all fields at once.
       form.reset(data);
 
       toast.success("Project Profile Auto-filled!", {
@@ -165,6 +170,32 @@ const ProjectProfilePage = () => {
                   </FormItem>
                 )}
               />
+
+              <FormField
+                control={form.control}
+                name="funding_scheme"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Funding Scheme</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a funding scheme to target" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {funds.map((fund) => (
+                          <SelectItem key={fund.path} value={fund.name}>
+                            {fund.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <FormField
                 control={form.control}
                 name="summary"
