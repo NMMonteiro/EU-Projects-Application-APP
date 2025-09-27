@@ -1,12 +1,11 @@
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
-  FileText,
   Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const NavItem = ({ to, icon: Icon, children }) => (
+const NavItem = ({ to, icon: Icon, children }: { to: string; icon: React.ElementType; children: React.ReactNode }) => (
   <NavLink
     to={to}
     className={({ isActive }) =>
@@ -30,7 +29,6 @@ export const Sidebar = () => {
       <div className="flex-1 p-4 overflow-y-auto">
         <nav className="space-y-2">
           <NavItem to="/" icon={LayoutDashboard}>Dashboard</NavItem>
-          <NavItem to="/project-profile" icon={FileText}>Project Profile</NavItem>
           <NavItem to="/funding-match" icon={Target}>Funding Match</NavItem>
         </nav>
       </div>

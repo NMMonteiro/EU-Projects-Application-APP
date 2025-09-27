@@ -3,8 +3,10 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { SessionProvider } from "./contexts/SessionContext";
 
 import { Layout } from "./components/Layout";
+import ProtectedRoute from "./components/ProtectedRoute";
 import DashboardPage from "./pages/DashboardPage";
 import ProjectProfilePage from "./pages/ProjectProfilePage";
 import FundingMatchPage from "./pages/FundingMatchPage";
@@ -15,20 +17,20 @@ import HorizonEuropePage from "./pages/funds/HorizonEuropePage";
 import EYFPage from "./pages/funds/EYFPage";
 import ElectionCivicTechFundPage from "./pages/funds/ElectionCivicTechFundPage";
 import ApplicationPreviewPage from "./pages/ApplicationPreviewPage";
+import LoginPage from "./pages/LoginPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
+const AppRoutes = () => {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route path="/" element={<DashboardPage />} />
-            <Route path="/project-profile" element={<ProjectProfilePage />} />
+            <Route path="/project-profile/:projectId" element={<ProjectProfilePage />} />
             <Route path="/funding-match" element={<FundingMatchPage />} />
             <Route path="/funds/cif" element={<CIFPage />} />
             <Route path="/funds/evz" element={<EVZPage />} />
@@ -41,10 +43,21 @@ const App = () => (
             />
             <Route path="/application-preview" element={<ApplicationPreviewPage />} />
           </Route>
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </BrowserRouter>
+  );
+};
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <SessionProvider>
+        <Toaster />
+        <Sonner />
+        <AppRoutes />
+      </SessionProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );
