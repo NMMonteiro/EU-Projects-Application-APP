@@ -18,11 +18,13 @@ import { FormFieldArray } from "@/components/project-profile/FormFieldArray";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 const ProjectProfilePage = () => {
   const [sourceFiles, setSourceFiles] = useState<File[]>([]);
   const [sourceUrl, setSourceUrl] = useState<string>("");
+  const [isAutofilling, setIsAutofilling] = useState<boolean>(false);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
@@ -47,6 +49,44 @@ const ProjectProfilePage = () => {
       diversity: "",
     },
   });
+
+  const handleAutofill = async () => {
+    if (!sourceFiles.length && !sourceUrl) {
+      toast.error("Please upload a file or provide a URL first.");
+      return;
+    }
+
+    setIsAutofilling(true);
+    const toastId = toast.loading("AI is analyzing your documents...");
+
+    try {
+      // In a real app, you'd send the files/URL in the body.
+      // Our mock function doesn't require any input for now.
+      const { data, error } = await supabase.functions.invoke("autofill-profile");
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      // The data from the function should match the form structure.
+      // We use form.reset to update all fields at once.
+      form.reset(data);
+
+      toast.success("Project Profile Auto-filled!", {
+        id: toastId,
+        description: "The form has been populated with the extracted information.",
+      });
+
+    } catch (error) {
+      console.error("Error auto-filling profile:", error);
+      toast.error("Failed to auto-fill profile.", {
+        id: toastId,
+        description: (error as Error).message || "Please try again.",
+      });
+    } finally {
+      setIsAutofilling(false);
+    }
+  };
 
   function onSubmit(data: ProjectProfileValues) {
     console.log(data);
@@ -88,9 +128,18 @@ const ProjectProfilePage = () => {
           </div>
         </CardContent>
         <CardFooter>
-          <Button onClick={() => toast.info("AI auto-fill is coming soon!")}>
-            <Sparkles className="mr-2 h-4 w-4" />
-            Auto-fill with AI
+          <Button onClick={handleAutofill} disabled={isAutofilling}>
+            {isAutofilling ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Analyzing...
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                Auto-fill with AI
+              </>
+            )}
           </Button>
         </CardFooter>
       </Card>
