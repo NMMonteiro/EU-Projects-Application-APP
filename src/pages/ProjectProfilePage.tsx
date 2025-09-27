@@ -1,10 +1,183 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { projectProfileSchema, ProjectProfileValues } from "@/lib/schemas";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { FormFieldArray } from "@/components/project-profile/FormFieldArray";
+import { Separator } from "@/components/ui/separator";
+import { toast } from "sonner";
+
 const ProjectProfilePage = () => {
+  const form = useForm<ProjectProfileValues>({
+    resolver: zodResolver(projectProfileSchema),
+    defaultValues: {
+      title: "Project Alpha: Democratic Resilience",
+      summary: "",
+      objectives: [{ value: "" }],
+      activities: [{ value: "" }],
+      partners: [],
+      countries: "",
+      target_groups: "",
+      impact_KPIs: "",
+      dissemination: "",
+      risks: [{ value: "" }],
+      ethics: "",
+      diversity: "",
+    },
+  });
+
+  function onSubmit(data: ProjectProfileValues) {
+    console.log(data);
+    toast.success("Project Profile Saved!", {
+      description: "Your project data has been successfully updated.",
+    });
+  }
+
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-800">Project Profile</h1>
-      <p className="mt-2 text-gray-600">
+      <p className="mt-1 text-gray-600">
         Define your core project data here. This information will be reused across all funding applications.
       </p>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Core Project Information</CardTitle>
+          <CardDescription>Enter the essential details of your project.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Project Title</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Your project title" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="summary"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Project Summary</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="A brief summary of your project" className="resize-y" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <Separator />
+
+              <FormFieldArray control={form.control} name="objectives" label="Objectives" placeholder="Objective" />
+              
+              <Separator />
+
+              <FormFieldArray control={form.control} name="activities" label="Activities / Workplan" placeholder="Activity" />
+
+              <Separator />
+
+              <FormField
+                control={form.control}
+                name="target_groups"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Target Groups</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Describe the target groups for this project" className="resize-y" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="impact_KPIs"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Impact & KPIs</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Describe the expected impact and key performance indicators" className="resize-y" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="dissemination"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Dissemination Plan</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="How will you disseminate the project results?" className="resize-y" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <Separator />
+
+              <FormFieldArray control={form.control} name="risks" label="Risks" placeholder="Potential risk" />
+
+              <Separator />
+
+              <FormField
+                control={form.control}
+                name="ethics"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ethics Considerations</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Describe any ethical considerations" className="resize-y" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="diversity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Diversity & Inclusion</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Describe your approach to diversity and inclusion" className="resize-y" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end">
+                <Button type="submit">Save Profile</Button>
+              </div>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
     </div>
   );
 };
