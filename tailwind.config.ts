@@ -19,8 +19,6 @@ export default {
     },
     extend: {
       colors: {
-        'eu-blue': '#004494',
-        'eu-yellow': '#FFCC00',
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
