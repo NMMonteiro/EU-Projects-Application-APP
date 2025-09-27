@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
 import mammoth from 'https://esm.sh/mammoth@1.7.2'
+import { DOMParser } from "https://deno.land/x/deno_dom/deno-dom-wasm.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -37,7 +38,9 @@ serve(async (req) => {
     
     let combinedText = '';
     const fileNames: string[] = [];
+    let urlHostname = '';
 
+    // 1. Process uploaded files
     for (const [key, value] of formData.entries()) {
       if (key.startsWith('file-') && value instanceof File) {
         fileNames.push(value.name);
@@ -48,23 +51,42 @@ serve(async (req) => {
             combinedText += result.value + '\n\n';
           } catch (e) {
             console.error(`Error processing ${value.name}:`, e);
-            // Skip this file if it's corrupted or not a valid docx
           }
         }
       }
     }
 
+    // 2. Process URL
+    if (sourceUrl) {
+      try {
+        const response = await fetch(sourceUrl);
+        if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
+          const html = await response.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          if (doc) {
+            // Remove script and style elements to clean up the text
+            doc.querySelectorAll('script, style').forEach(el => el.remove());
+            combinedText += doc.body.textContent.replace(/\s\s+/g, ' ').trim() + '\n\n';
+            urlHostname = new URL(sourceUrl).hostname;
+          }
+        }
+      } catch (e) {
+        console.error(`Error fetching or parsing URL ${sourceUrl}:`, e);
+      }
+    }
+
     let title = "AI Generated Project";
-    let summary = "Please provide a .docx file for analysis.";
+    let summary = "Please provide a .docx file or a valid URL for analysis.";
     let objectives: { value: string }[] = [];
     let activities: { value: string }[] = [];
     let risks: { value: string }[] = [];
 
-    if (fileNames.length > 0) {
+    if (fileNames.length > 0 && urlHostname) {
+        title = `AI Generated from ${fileNames.join(', ')} and ${urlHostname}`;
+    } else if (fileNames.length > 0) {
       title = `AI Generated from ${fileNames.join(', ')}`;
-    } else if (sourceUrl) {
-      title = `AI Generated from URL`;
-      summary = `Content analysis for URLs is not yet implemented. Please upload a .docx file.`;
+    } else if (urlHostname) {
+      title = `AI Generated from ${urlHostname}`;
     }
 
     if (combinedText) {
@@ -92,15 +114,17 @@ serve(async (req) => {
       activities = findSentences(combinedText, ['activity', 'activities', 'task', 'action', 'work package']);
       risks = findSentences(combinedText, ['risk', 'challenge', 'mitigation']);
     } else if (fileNames.length > 0) {
-        summary = `Could not extract text from the provided file(s). Please ensure you upload a valid .docx file. Support for .pdf is coming soon.`;
+        summary = `Could not extract text from the provided file(s). Please ensure you upload a valid .docx file.`;
+    } else if (sourceUrl) {
+        summary = `Could not fetch or parse content from the provided URL. Please check the URL and try again.`;
     }
 
     const extractedData = {
       title,
       summary,
-      objectives: objectives.length > 0 ? objectives : [{ value: "No specific objectives found in document." }],
-      activities: activities.length > 0 ? activities : [{ value: "No specific activities found in document." }],
-      risks: risks.length > 0 ? risks : [{ value: "No specific risks found in document." }],
+      objectives: objectives.length > 0 ? objectives : [{ value: "No specific objectives found in source." }],
+      activities: activities.length > 0 ? activities : [{ value: "No specific activities found in source." }],
+      risks: risks.length > 0 ? risks : [{ value: "No specific risks found in source." }],
       // Keep other fields as mock for now, as they are harder to extract
       partners: [],
       countries: "Germany, France, Poland",
