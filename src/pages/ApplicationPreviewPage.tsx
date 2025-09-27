@@ -2,7 +2,6 @@ import { useLocation, Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download, FileText } from "lucide-react";
-import HTMLtoDOCX from 'html-to-docx';
 import { marked } from 'marked';
 import { useEffect, useState } from "react";
 
@@ -32,6 +31,10 @@ const ApplicationPreviewPage = () => {
 
   const handleDownloadDocx = async () => {
     if (!applicationHtml) return;
+    
+    // Dynamically import the library to avoid bundling issues
+    const HTMLtoDOCX = (await import('html-to-docx')).default;
+
     const fileBuffer = await HTMLtoDOCX(applicationHtml, undefined, {
       table: { row: { cantSplit: true } },
       footer: true,
@@ -57,7 +60,7 @@ const ApplicationPreviewPage = () => {
             <CardDescription>
               It looks like you've landed here directly. Please generate an application from the Project Profile page first.
             </CardDescription>
-          </CardHeader>
+          </Header>
           <CardContent>
             <Button asChild>
               <Link to="/project-profile">
