@@ -33,6 +33,7 @@ serve(async (req) => {
   try {
     const formData = await req.formData();
     const sourceUrl = formData.get('sourceUrl') as string || '';
+    const fundingScheme = formData.get('funding_scheme') as string || 'default';
     
     let combinedText = '';
     const fileNames: string[] = [];
@@ -67,10 +68,24 @@ serve(async (req) => {
     }
 
     if (combinedText) {
-      // Use the first paragraph (or first 500 chars) as a summary
-      summary = combinedText.split('\n\n')[0];
-      if (summary.length > 500) {
-        summary = summary.substring(0, 500) + '...';
+      // Default summary is the first paragraph
+      let potentialSummary = combinedText.split('\n\n')[0];
+      if (potentialSummary.length > 500) {
+        potentialSummary = potentialSummary.substring(0, 500) + '...';
+      }
+      summary = potentialSummary;
+
+      // If a specific fund is selected, try to find a more relevant summary
+      if (fundingScheme === "CIF – Civic Innovation Fund") {
+        const innovationSentences = findSentences(combinedText, ['innovation', 'innovative', 'novel', 'groundbreaking', 'new approach']);
+        if (innovationSentences.length > 0) {
+          summary = innovationSentences.map(s => s.value).join(' ');
+        }
+      } else if (fundingScheme === "EVZ – Young Civil Societies for Democracy") {
+        const youthSentences = findSentences(combinedText, ['youth', 'young people', 'student']);
+         if (youthSentences.length > 0) {
+          summary = youthSentences.map(s => s.value).join(' ');
+        }
       }
 
       objectives = findSentences(combinedText, ['objective', 'goal', 'aim']);

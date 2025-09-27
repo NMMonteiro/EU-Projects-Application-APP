@@ -87,6 +87,7 @@ const ProjectProfilePage = () => {
     const toastId = toast.loading("AI is analyzing your documents...");
     try {
       const formData = new FormData();
+      formData.append('funding_scheme', form.getValues('funding_scheme'));
       formData.append('sourceUrl', sourceUrl);
       sourceFiles.forEach((file, index) => {
         formData.append(`file-${index}`, file);
