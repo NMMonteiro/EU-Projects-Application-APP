@@ -14,6 +14,7 @@ import CERVPage from "./pages/funds/CERVPage";
 import HorizonEuropePage from "./pages/funds/HorizonEuropePage";
 import EYFPage from "./pages/funds/EYFPage";
 import ElectionCivicTechFundPage from "./pages/funds/ElectionCivicTechFundPage";
+import ApplicationPreviewPage from "./pages/ApplicationPreviewPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ const App = () => (
               path="/funds/election-civic-tech"
               element={<ElectionCivicTechFundPage />}
             />
+            <Route path="/application-preview" element={<ApplicationPreviewPage />} />
           </Route>
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

@@ -10,30 +10,40 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
-  // In a real application, this function would receive the project profile
-  // and the selected funding scheme to generate highly relevant outputs.
-  // For this demo, we return a pre-defined list.
+  try {
+    const { projectProfile } = await req.json();
+    const { title, objectives } = projectProfile || {};
 
-  const mockOutputs = [
-    {
-      id: "output-1",
-      title: "Digital Workshop Series & Toolkit",
-      description: "Develop and deliver a series of 5 interactive online workshops focusing on digital literacy and identifying misinformation. Create a downloadable toolkit with resources for educators and youth leaders."
-    },
-    {
-      id: "output-2",
-      title: "Youth Ambassador Network & Platform",
-      description: "Establish a cross-border network of 50 youth ambassadors. Build a simple online platform for them to collaborate, share best practices, and organize local events."
-    },
-    {
-      id: "output-3",
-      title: "Comparative Research Report",
-      description: "Conduct a research project analyzing the effectiveness of different civic tech tools in 3 EU countries. Publish a comprehensive report with policy recommendations for EU institutions."
+    if (!title || !objectives) {
+      throw new Error("Project profile with title and objectives is required.");
     }
-  ];
 
-  return new Response(
-    JSON.stringify(mockOutputs),
-    { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-  )
+    const generatedOutputs = [
+      {
+        id: "output-1",
+        title: `Develop a Digital Toolkit for "${title}"`,
+        description: `Based on your objective "${objectives[0]?.value || 'to achieve project goals'}", this output focuses on creating a shareable digital resource (e.g., guides, videos, templates) to maximize impact and reach.`
+      },
+      {
+        id: "output-2",
+        title: `Launch a Cross-Border Ambassador Program`,
+        description: `To support your objective "${objectives[1]?.value || 'to engage the community'}", this involves recruiting and training ambassadors in multiple countries to champion your project's cause and organize local events.`
+      },
+      {
+        id: "output-3",
+        title: `Publish a Comparative Research Report`,
+        description: `A comprehensive report analyzing the project's findings and impact. This provides valuable data for stakeholders, policymakers, and future projects in the field.`
+      }
+    ];
+
+    return new Response(
+      JSON.stringify(generatedOutputs),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  } catch (error) {
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
 })

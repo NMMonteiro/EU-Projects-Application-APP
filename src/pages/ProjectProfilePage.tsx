@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { projectProfileSchema, ProjectProfileValues } from "@/lib/schemas";
@@ -46,6 +47,7 @@ const ProjectProfilePage = () => {
   const [suggestedOutputs, setSuggestedOutputs] = useState<SuggestedOutput[]>([]);
   const [selectedOutput, setSelectedOutput] = useState<string>("");
   const [currentTemplate, setCurrentTemplate] = useState<FormFieldConfig[]>([]);
+  const navigate = useNavigate();
 
   const form = useForm<ProjectProfileValues>({
     resolver: zodResolver(projectProfileSchema),
@@ -114,7 +116,10 @@ const ProjectProfilePage = () => {
     setIsGeneratingOutputs(true);
     const toastId = toast.loading("AI is generating project output ideas...");
     try {
-      const { data, error } = await supabase.functions.invoke("generate-outputs");
+      const projectProfile = form.getValues();
+      const { data, error } = await supabase.functions.invoke("generate-outputs", {
+        body: { projectProfile },
+      });
       if (error) throw new Error(error.message);
       setSuggestedOutputs(data);
       toast.success("Here are some output ideas!", { id: toastId });
@@ -125,10 +130,33 @@ const ProjectProfilePage = () => {
     }
   };
 
-  const handleGenerateApplication = () => {
-    toast.info("Coming Soon!", {
-      description: "The final step will be to generate the full application document.",
-    });
+  const handleGenerateApplication = async () => {
+    if (!selectedOutput) {
+      toast.error("Please select a project output first.");
+      return;
+    }
+
+    const toastId = toast.loading("AI is generating the full application...");
+    try {
+      const projectProfile = form.getValues();
+      const fullSelectedOutput = suggestedOutputs.find(o => o.id === selectedOutput);
+
+      if (!fullSelectedOutput) {
+        throw new Error("Selected output not found.");
+      }
+
+      const { data, error } = await supabase.functions.invoke("generate-application", {
+        body: { projectProfile, selectedOutput: fullSelectedOutput }
+      });
+
+      if (error) throw new Error(error.message);
+
+      toast.success("Application generated!", { id: toastId });
+      navigate("/application-preview", { state: { applicationText: data.applicationText } });
+
+    } catch (error) {
+      toast.error("Failed to generate application.", { id: toastId, description: (error as Error).message });
+    }
   };
 
   function onSubmit(data: ProjectProfileValues) {
