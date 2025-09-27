@@ -3,15 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Layout from "./components/Layout";
-import DashboardPage from "./pages/DashboardPage";
-import ProjectProfilePage from "./pages/ProjectProfilePage";
-import CIFPage from "./pages/funds/CIFPage";
-import EVZPage from "./pages/funds/EVZPage";
-import CERVPage from "./pages/funds/CERVPage";
-import HorizonEuropePage from "./pages/funds/HorizonEuropePage";
-import EYFPage from "./pages/funds/EYFPage";
-import ElectionCivicTechFundPage from "./pages/funds/ElectionCivicTechFundPage";
+import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,19 +14,11 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Layout>
-          <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/project-profile" element={<ProjectProfilePage />} />
-            <Route path="/funds/cif" element={<CIFPage />} />
-            <Route path="/funds/evz" element={<EVZPage />} />
-            <Route path="/funds/cerv" element={<CERVPage />} />
-            <Route path="/funds/horizon-europe" element={<HorizonEuropePage />} />
-            <Route path="/funds/eyf" element={<EYFPage />} />
-            <Route path="/funds/election-civic-tech" element={<ElectionCivicTechFundPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Layout>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
