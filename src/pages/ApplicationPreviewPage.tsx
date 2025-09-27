@@ -1,14 +1,16 @@
 import { useLocation, Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Download, FileText } from "lucide-react";
+import { ArrowLeft, Download, FileText, Loader2 } from "lucide-react";
 import { marked } from 'marked';
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 const ApplicationPreviewPage = () => {
   const location = useLocation();
   const applicationText = location.state?.applicationText || "";
   const [applicationHtml, setApplicationHtml] = useState("");
+  const [isDownloadingDocx, setIsDownloadingDocx] = useState(false);
 
   useEffect(() => {
     if (applicationText) {
@@ -31,24 +33,41 @@ const ApplicationPreviewPage = () => {
 
   const handleDownloadDocx = async () => {
     if (!applicationHtml) return;
+    setIsDownloadingDocx(true);
+    const toastId = toast.loading("Generating DOCX file...");
 
-    // Dynamically import the library to avoid bundling issues.
-    const HTMLtoDOCX = (await import('html-to-docx')).default;
-    
-    const fileBuffer = await HTMLtoDOCX(applicationHtml, undefined, {
-      table: { row: { cantSplit: true } },
-      footer: true,
-      pageNumber: true,
-    });
+    try {
+      const response = await fetch("https://ooooojzimskwtqvjpuid.supabase.co/functions/v1/generate-docx", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ html: applicationHtml }),
+      });
 
-    const blob = new Blob([fileBuffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'application.docx');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to generate DOCX file.");
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'application.docx');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success("DOCX file downloaded!", { id: toastId });
+
+    } catch (error) {
+      console.error("Error downloading DOCX:", error);
+      toast.error("Download failed.", { id: toastId, description: (error as Error).message });
+    } finally {
+      setIsDownloadingDocx(false);
+    }
   };
 
   if (!applicationText) {
@@ -93,9 +112,13 @@ const ApplicationPreviewPage = () => {
               <Download className="mr-2 h-4 w-4" />
               Download (.md)
             </Button>
-            <Button onClick={handleDownloadDocx}>
-              <FileText className="mr-2 h-4 w-4" />
-              Download (.docx)
+            <Button onClick={handleDownloadDocx} disabled={isDownloadingDocx}>
+              {isDownloadingDocx ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <FileText className="mr-2 h-4 w-4" />
+              )}
+              {isDownloadingDocx ? "Generating..." : "Download (.docx)"}
             </Button>
           </div>
         </div>
