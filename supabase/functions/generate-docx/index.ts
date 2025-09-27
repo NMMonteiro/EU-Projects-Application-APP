@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
-import HTMLtoDOCX from 'https://esm.sh/html-to-docx@1.8.0';
+import HTMLtoDOCX from 'npm:html-to-docx@1.8.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
