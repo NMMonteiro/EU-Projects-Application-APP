@@ -1,9 +1,29 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
+import mammoth from 'https://esm.sh/mammoth@1.7.2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
+
+// Helper function to find sentences with keywords
+const findSentences = (text: string, keywords: string[]): { value: string }[] => {
+  const sentences = text.match(/[^.!?]+[.!?]+/g) || [];
+  const results = new Set<string>(); // Use a Set to avoid duplicate sentences
+
+  sentences.forEach(sentence => {
+    const lowerSentence = sentence.toLowerCase();
+    for (const keyword of keywords) {
+      if (lowerSentence.includes(keyword)) {
+        results.add(sentence.trim());
+        break; // Move to the next sentence once a keyword is found
+      }
+    }
+  });
+
+  return Array.from(results).map(s => ({ value: s }));
+};
+
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -14,58 +34,70 @@ serve(async (req) => {
     const formData = await req.formData();
     const sourceUrl = formData.get('sourceUrl') as string || '';
     
+    let combinedText = '';
     const fileNames: string[] = [];
 
-    // We no longer read file content directly to avoid garbled text from binary files.
-    // In a real application, you would use a library to parse docx/pdf here.
     for (const [key, value] of formData.entries()) {
       if (key.startsWith('file-') && value instanceof File) {
         fileNames.push(value.name);
+        if (value.name.endsWith('.docx')) {
+          try {
+            const arrayBuffer = await value.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            combinedText += result.value + '\n\n';
+          } catch (e) {
+            console.error(`Error processing ${value.name}:`, e);
+            // Skip this file if it's corrupted or not a valid docx
+          }
+        }
       }
     }
 
-    let summaryText = "AI-generated summary based on your project's general idea would appear here.";
+    let title = "AI Generated Project";
+    let summary = "Please provide a .docx file for analysis.";
+    let objectives: { value: string }[] = [];
+    let activities: { value: string }[] = [];
+    let risks: { value: string }[] = [];
+
     if (fileNames.length > 0) {
-      summaryText = `This is a placeholder summary. In a real application, the AI would analyze the content of your uploaded file(s) (${fileNames.join(', ')}) to generate this text.`;
+      title = `AI Generated from ${fileNames.join(', ')}`;
     } else if (sourceUrl) {
-      summaryText = `This is a placeholder summary. In a real application, the AI would analyze the content from the URL (${sourceUrl}) to generate this text.`;
+      title = `AI Generated from URL`;
+      summary = `Content analysis for URLs is not yet implemented. Please upload a .docx file.`;
     }
 
-    let titlePrefix = "AI Generated";
-    if (sourceUrl) {
-      titlePrefix = `AI Generated from URL`;
+    if (combinedText) {
+      // Use the first paragraph (or first 500 chars) as a summary
+      summary = combinedText.split('\n\n')[0];
+      if (summary.length > 500) {
+        summary = summary.substring(0, 500) + '...';
+      }
+
+      objectives = findSentences(combinedText, ['objective', 'goal', 'aim']);
+      activities = findSentences(combinedText, ['activity', 'activities', 'task', 'action', 'work package']);
+      risks = findSentences(combinedText, ['risk', 'challenge', 'mitigation']);
     } else if (fileNames.length > 0) {
-      titlePrefix = `AI Generated from ${fileNames.join(', ')}`;
+        summary = `Could not extract text from the provided file(s). Please ensure you upload a valid .docx file. Support for .pdf is coming soon.`;
     }
 
-    const mockData = {
-      title: `${titlePrefix}: Project for European Democratic Engagement`,
-      summary: summaryText,
-      objectives: [
-        { value: "To increase youth voter turnout by 15% in the next European elections." },
-        { value: "To establish a network of 50 youth ambassadors for democracy." },
-        { value: "To develop an online platform for civic education." }
-      ],
-      activities: [
-        { value: "Organize 10 regional workshops on democratic processes." },
-        { value: "Launch a social media campaign to promote civic engagement." },
-        { value: "Develop and deploy the 'CivicTech' online platform." }
-      ],
+    const extractedData = {
+      title,
+      summary,
+      objectives: objectives.length > 0 ? objectives : [{ value: "No specific objectives found in document." }],
+      activities: activities.length > 0 ? activities : [{ value: "No specific activities found in document." }],
+      risks: risks.length > 0 ? risks : [{ value: "No specific risks found in document." }],
+      // Keep other fields as mock for now, as they are harder to extract
       partners: [],
-      countries: "Germany, France, Poland, Spain, Italy",
-      target_groups: "Young people aged 18-25, university students, and youth organizations.",
-      impact_KPIs: "Key Performance Indicators include: 5000+ platform users, 1000 workshop participants, and a measurable increase in youth engagement metrics.",
-      dissemination: "Results will be shared through academic papers, social media, and a final conference in Brussels.",
-      risks: [
-        { value: "Low participation rates in workshops." },
-        { value: "Technical difficulties with the online platform." }
-      ],
-      ethics: "All participant data will be anonymized and handled in accordance with GDPR. The project will ensure balanced and non-partisan content.",
-      diversity: "We will actively recruit participants from diverse socio-economic backgrounds, including minority and marginalized groups, ensuring gender balance and accessibility.",
+      countries: "Germany, France, Poland",
+      target_groups: "Young people aged 18-25",
+      impact_KPIs: "KPIs will be defined based on project activities.",
+      dissemination: "A dissemination plan will be created.",
+      ethics: "Ethical considerations will be addressed.",
+      diversity: "Diversity and inclusion will be prioritized.",
     };
 
     return new Response(
-      JSON.stringify(mockData),
+      JSON.stringify(extractedData),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   } catch (error) {
