@@ -19,12 +19,10 @@ serve(async (req) => {
   }
 
   try {
-    const formData = await req.formData();
-    const projectProfileString = formData.get('projectProfile') as string;
-    if (!projectProfileString) {
+    const { projectProfile } = await req.json();
+    if (!projectProfile) {
         throw new Error("Project profile is required.");
     }
-    const projectProfile = JSON.parse(projectProfileString);
     const { title } = projectProfile;
 
     const potentialOutputs = [

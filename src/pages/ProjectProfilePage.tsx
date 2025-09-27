@@ -123,7 +123,7 @@ const ProjectProfilePage = () => {
     try {
       const projectProfile = form.getValues();
       const { data, error } = await supabase.functions.invoke("generate-outputs", {
-        body: { projectProfile: JSON.stringify(projectProfile) }
+        body: { projectProfile }
       });
 
       if (error) throw new Error(error.message);
