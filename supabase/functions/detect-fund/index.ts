@@ -36,7 +36,7 @@ const extractText = async (req: Request): Promise<string> => {
     }
   }
 
-  // Process URL
+  // Process URL with improved content extraction
   if (sourceUrl) {
     try {
       const response = await fetch(sourceUrl);
@@ -44,10 +44,16 @@ const extractText = async (req: Request): Promise<string> => {
         const html = await response.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         if (doc) {
-          doc.querySelectorAll('script, style, nav, header, footer, aside, form').forEach(el => el.remove());
-          const mainContent = doc.querySelector('main, article, #content, #main, .main, .content');
+          // Remove common "noise" elements to clean up the text
+          doc.querySelectorAll('script, style, nav, header, footer, aside, form, [role="navigation"], [role="banner"], [role="contentinfo"]').forEach(el => el.remove());
+          
+          // Try to find the main content element, otherwise fall back to the body
+          const mainContent = doc.querySelector('main, article, #content, #main, .main, .content, [role="main"]');
           const textSource = mainContent || doc.body;
-          combinedText += textSource.textContent.replace(/\s\s+/g, ' ').trim() + '\n\n';
+
+          // Replace multiple newlines/spaces with a single space for cleaner text
+          const cleanText = textSource.textContent.replace(/\s\s+/g, ' ').trim();
+          combinedText += cleanText + '\n\n';
         }
       }
     } catch (e) {
