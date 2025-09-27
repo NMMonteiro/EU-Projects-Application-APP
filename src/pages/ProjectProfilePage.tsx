@@ -19,7 +19,7 @@ import { FormFieldArray } from "@/components/project-profile/FormFieldArray";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
-import { Sparkles, Loader2, Wand2, Lock, FileText } from "lucide-react";
+import { Sparkles, Loader2, Wand2, Lock, FileText, WandSparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Select,
@@ -47,6 +47,7 @@ const ProjectProfilePage = () => {
   const [sourceFiles, setSourceFiles] = useState<File[]>([]);
   const [sourceUrl, setSourceUrl] = useState<string>("");
   const [isAutofilling, setIsAutofilling] = useState<boolean>(false);
+  const [isDetectingFund, setIsDetectingFund] = useState<boolean>(false);
   const [isProfileSaved, setIsProfileSaved] = useState<boolean>(false);
   const [isGeneratingOutputs, setIsGeneratingOutputs] = useState<boolean>(false);
   const [suggestedOutputs, setSuggestedOutputs] = useState<SuggestedOutput[]>([]);
@@ -82,6 +83,43 @@ const ProjectProfilePage = () => {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
       setSourceFiles(Array.from(event.target.files));
+    }
+  };
+
+  const handleDetectFund = async () => {
+    if (!sourceFiles.length && !sourceUrl) {
+      toast.error("Please upload a file or provide a URL first.");
+      return;
+    }
+    setIsDetectingFund(true);
+    const toastId = toast.loading("AI is detecting the best fund for you...");
+    try {
+      const formData = new FormData();
+      formData.append('sourceUrl', sourceUrl);
+      sourceFiles.forEach((file, index) => {
+        formData.append(`file-${index}`, file);
+      });
+
+      const { data, error } = await supabase.functions.invoke("detect-fund", {
+        body: formData,
+      });
+
+      if (error) throw new Error(error.message);
+      
+      const { detectedFund } = data;
+      const fundExists = funds.some(f => f.name === detectedFund);
+
+      if (fundExists) {
+        form.setValue("funding_scheme", detectedFund, { shouldValidate: true });
+        toast.success(`AI detected the best match: ${detectedFund}`, { id: toastId });
+      } else {
+        toast.info(detectedFund, { id: toastId, description: "The AI couldn't confidently determine a match." });
+      }
+
+    } catch (error) {
+      toast.error("Failed to detect fund.", { id: toastId, description: (error as Error).message });
+    } finally {
+      setIsDetectingFund(false);
     }
   };
 
@@ -149,7 +187,7 @@ const ProjectProfilePage = () => {
       }
       
       toast.info("Project details have been updated.", {
-        description: "Scroll up to Step 3 to review and edit the new details before generating the application."
+        description: "Scroll down to review and edit the new details before generating the application."
       });
     }
   };
@@ -187,7 +225,7 @@ const ProjectProfilePage = () => {
   function onSubmit(data: ProjectProfileValues) {
     console.log(data);
     toast.success("Project Profile Saved!", {
-      description: "You can now proceed to generate project outputs in Step 4.",
+      description: "You can now proceed to generate project outputs in Step 3.",
     });
     setIsProfileSaved(true);
   }
@@ -213,38 +251,66 @@ const ProjectProfilePage = () => {
       </CardHeader>
       <CardContent className="space-y-8">
         <Form {...form}>
-          {/* --- STEP 1 --- */}
+          {/* --- STEP 1: Provide Sources & Select Fund --- */}
           <section>
-            <h3 className="text-xl font-semibold">Step 1: Select Your Target Fund</h3>
-            <p className="text-muted-foreground text-sm mt-1">Choose the funding scheme you are applying for. This will load the correct application template.</p>
-            <div className="mt-4 max-w-md">
-              <FormField control={form.control} name="funding_scheme" render={({ field }) => (<FormItem><FormLabel>Funding Scheme</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a funding scheme to begin..." /></SelectTrigger></FormControl><SelectContent>{funds.map((fund) => (<SelectItem key={fund.path} value={fund.name}>{fund.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
-            </div>
-          </section>
-
-          <Separator />
-
-          {/* --- STEP 2 --- */}
-          <fieldset disabled={!selectedFund}>
-            <h3 className="text-xl font-semibold">Step 2: Provide Source Information</h3>
-            <p className="text-muted-foreground text-sm mt-1">Upload documents (you can select multiple) or provide a URL. The AI will use this to fill out the application.</p>
+            <h3 className="text-xl font-semibold">Step 1: Provide Sources & Select Fund</h3>
+            <p className="text-muted-foreground text-sm mt-1">Upload documents or provide a URL. Then, select your target fund or let the AI detect it for you.</p>
+            
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
               <div className="space-y-2">
-                <Label htmlFor="source-files">Upload Documents (PDF, Word)</Label>
-                <Input id="source-files" type="file" multiple onChange={handleFileChange} accept=".pdf,.doc,.docx" />
+                <Label htmlFor="source-files">Upload Documents (.docx)</Label>
+                <Input id="source-files" type="file" multiple onChange={handleFileChange} accept=".doc,.docx" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="source-url">Or provide a URL</Label>
                 <Input id="source-url" type="url" placeholder="https://example.com/project-info" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} />
               </div>
             </div>
-          </fieldset>
+
+            <div className="mt-6">
+              <Label>Funding Scheme</Label>
+              <div className="flex items-center gap-2 mt-2">
+                <div className="flex-grow">
+                  <FormField 
+                    control={form.control} 
+                    name="funding_scheme" 
+                    render={({ field }) => (
+                      <FormItem>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a funding scheme..." />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {funds.map((fund) => (
+                              <SelectItem key={fund.path} value={fund.name}>{fund.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )} 
+                  />
+                </div>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={handleDetectFund} 
+                  disabled={isDetectingFund || (!sourceFiles.length && !sourceUrl)}
+                >
+                  {isDetectingFund ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <WandSparkles className="mr-2 h-4 w-4" />}
+                  Detect Fund
+                </Button>
+              </div>
+            </div>
+          </section>
 
           <Separator />
 
-          {/* --- STEP 3 --- */}
+          {/* --- STEP 2: Generate & Define Your Project --- */}
           <fieldset disabled={!selectedFund}>
-            <h3 className="text-xl font-semibold">Step 3: Generate & Define Your Project</h3>
+            <h3 className="text-xl font-semibold">Step 2: Generate & Define Your Project</h3>
             <p className="text-muted-foreground text-sm mt-1">Use the AI to fill out the application based on your sources, then review and save your profile.</p>
             <Button onClick={handleAutofill} disabled={isAutofilling || (!sourceFiles.length && !sourceUrl)} className="mt-4">
               {isAutofilling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
@@ -268,18 +334,18 @@ const ProjectProfilePage = () => {
 
         <Separator />
 
-        {/* --- STEP 4 --- */}
+        {/* --- STEP 3: Generate & Select Project Outputs --- */}
         <section>
           <fieldset disabled={!isProfileSaved}>
-            <h3 className="text-xl font-semibold">Step 4: Generate & Select Project Outputs</h3>
-            <p className="text-muted-foreground text-sm mt-1">Let the AI suggest detailed project outputs. Selecting one will update the form in Step 3 for your review.</p>
+            <h3 className="text-xl font-semibold">Step 3: Generate & Select Project Outputs</h3>
+            <p className="text-muted-foreground text-sm mt-1">Let the AI suggest detailed project outputs. Selecting one will update the form in Step 2 for your review.</p>
             
             <div className="mt-4">
               {!isProfileSaved ? (
                 <div className="flex flex-col items-center justify-center text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
                   <Lock className="h-8 w-8 mb-2" />
                   <p className="font-semibold">This step is locked.</p>
-                  <p>Please save your project profile in Step 3 to proceed.</p>
+                  <p>Please save your project profile in Step 2 to proceed.</p>
                 </div>
               ) : suggestedOutputs.length === 0 ? (
                 <div className="text-center">
