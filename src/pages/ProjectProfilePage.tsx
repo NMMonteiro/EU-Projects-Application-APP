@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { projectProfileSchema, ProjectProfileValues } from "@/lib/schemas";
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { FormFieldArray } from "@/components/project-profile/FormFieldArray";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { funds } from "@/lib/constants";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { templates, FormFieldConfig } from "@/lib/templates";
 
 interface SuggestedOutput {
   id: string;
@@ -44,12 +45,7 @@ const ProjectProfilePage = () => {
   const [isGeneratingOutputs, setIsGeneratingOutputs] = useState<boolean>(false);
   const [suggestedOutputs, setSuggestedOutputs] = useState<SuggestedOutput[]>([]);
   const [selectedOutput, setSelectedOutput] = useState<string>("");
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files) {
-      setSourceFiles(Array.from(event.target.files));
-    }
-  };
+  const [currentTemplate, setCurrentTemplate] = useState<FormFieldConfig[]>([]);
 
   const form = useForm<ProjectProfileValues>({
     resolver: zodResolver(projectProfileSchema),
@@ -57,18 +53,30 @@ const ProjectProfilePage = () => {
       title: "",
       funding_scheme: "",
       summary: "",
-      objectives: [{ value: "" }],
-      activities: [{ value: "" }],
+      objectives: [],
+      activities: [],
       partners: [],
       countries: "",
       target_groups: "",
       impact_KPIs: "",
       dissemination: "",
-      risks: [{ value: "" }],
+      risks: [],
       ethics: "",
       diversity: "",
     },
   });
+
+  const selectedFund = form.watch("funding_scheme");
+
+  useEffect(() => {
+    setCurrentTemplate(templates[selectedFund] || []);
+  }, [selectedFund]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files) {
+      setSourceFiles(Array.from(event.target.files));
+    }
+  };
 
   const handleAutofill = async () => {
     if (!sourceFiles.length && !sourceUrl) {
@@ -80,7 +88,11 @@ const ProjectProfilePage = () => {
     try {
       const { data, error } = await supabase.functions.invoke("autofill-profile");
       if (error) throw new Error(error.message);
-      form.reset(data);
+      
+      // Preserve the selected funding scheme
+      const currentFund = form.getValues("funding_scheme");
+      form.reset({ ...data, funding_scheme: currentFund });
+
       toast.success("Project Profile Auto-filled!", { id: toastId });
     } catch (error) {
       toast.error("Failed to auto-fill profile.", { id: toastId, description: (error as Error).message });
@@ -118,6 +130,19 @@ const ProjectProfilePage = () => {
     setIsProfileSaved(true);
   }
 
+  const renderField = (fieldConfig: FormFieldConfig) => {
+    switch (fieldConfig.type) {
+      case 'text':
+        return <FormField key={fieldConfig.name} control={form.control} name={fieldConfig.name} render={({ field }) => (<FormItem><FormLabel>{fieldConfig.label}</FormLabel><FormControl><Input {...field} placeholder={fieldConfig.placeholder} /></FormControl><FormMessage /></FormItem>)} />;
+      case 'textarea':
+        return <FormField key={fieldConfig.name} control={form.control} name={fieldConfig.name} render={({ field }) => (<FormItem><FormLabel>{fieldConfig.label}</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />;
+      case 'array':
+        return <FormFieldArray key={fieldConfig.name} control={form.control} name={fieldConfig.name as "objectives" | "activities" | "risks"} label={fieldConfig.label} placeholder={fieldConfig.placeholder || "New item"} />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -150,27 +175,26 @@ const ProjectProfilePage = () => {
         {/* --- STEP 2 --- */}
         <section>
           <h3 className="text-xl font-semibold">Step 2: Define Your Project</h3>
-          <p className="text-muted-foreground text-sm mt-1">Review the auto-filled information or enter your project details manually, then save.</p>
+          <p className="text-muted-foreground text-sm mt-1">Select a funding scheme to see the required fields, then review and save your profile.</p>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 mt-4">
-              <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Project Title</FormLabel><FormControl><Input {...field} placeholder="Will be generated by AI..." /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="funding_scheme" render={({ field }) => (<FormItem><FormLabel>Funding Scheme</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a funding scheme" /></SelectTrigger></FormControl><SelectContent>{funds.map((fund) => (<SelectItem key={fund.path} value={fund.name}>{fund.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="summary" render={({ field }) => (<FormItem><FormLabel>Project Summary</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />
-              <Separator />
-              <FormFieldArray control={form.control} name="objectives" label="Objectives" placeholder="Objective" />
-              <Separator />
-              <FormFieldArray control={form.control} name="activities" label="Activities / Workplan" placeholder="Activity" />
-              <Separator />
-              <FormField control={form.control} name="target_groups" render={({ field }) => (<FormItem><FormLabel>Target Groups</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="impact_KPIs" render={({ field }) => (<FormItem><FormLabel>Impact & KPIs</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="dissemination" render={({ field }) => (<FormItem><FormLabel>Dissemination Plan</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />
-              <Separator />
-              <FormFieldArray control={form.control} name="risks" label="Risks" placeholder="Potential risk" />
-              <Separator />
-              <FormField control={form.control} name="ethics" render={({ field }) => (<FormItem><FormLabel>Ethics Considerations</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="diversity" render={({ field }) => (<FormItem><FormLabel>Diversity & Inclusion</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="funding_scheme" render={({ field }) => (<FormItem><FormLabel>Funding Scheme</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a funding scheme to begin..." /></SelectTrigger></FormControl><SelectContent>{funds.map((fund) => (<SelectItem key={fund.path} value={fund.name}>{fund.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+              
+              {selectedFund && (
+                <>
+                  <Separator />
+                  <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Project Title</FormLabel><FormControl><Input {...field} placeholder="Will be generated by AI..." /></FormControl><FormMessage /></FormItem>)} />
+                  {currentTemplate.map((fieldConfig) => (
+                    <div key={fieldConfig.name}>
+                      {renderField(fieldConfig)}
+                      <Separator className="mt-8"/>
+                    </div>
+                  ))}
+                </>
+              )}
+
               <div className="flex justify-end">
-                <Button type="submit">Save Profile & Unlock Next Step</Button>
+                <Button type="submit" disabled={!selectedFund}>Save Profile & Unlock Next Step</Button>
               </div>
             </form>
           </Form>
