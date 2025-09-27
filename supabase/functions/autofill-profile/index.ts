@@ -14,21 +14,21 @@ serve(async (req) => {
     const formData = await req.formData();
     const sourceUrl = formData.get('sourceUrl') as string || '';
     
-    let combinedText = '';
     const fileNames: string[] = [];
 
+    // We no longer read file content directly to avoid garbled text from binary files.
+    // In a real application, you would use a library to parse docx/pdf here.
     for (const [key, value] of formData.entries()) {
       if (key.startsWith('file-') && value instanceof File) {
-        combinedText += await value.text() + '\n\n';
         fileNames.push(value.name);
       }
     }
 
-    let fileContentSnippet = "No file content available. This is a summary generated based on the project's general idea.";
-    if (combinedText) {
-      fileContentSnippet = combinedText.slice(0, 250) + "... (summary generated from your documents).";
+    let summaryText = "AI-generated summary based on your project's general idea would appear here.";
+    if (fileNames.length > 0) {
+      summaryText = `This is a placeholder summary. In a real application, the AI would analyze the content of your uploaded file(s) (${fileNames.join(', ')}) to generate this text.`;
     } else if (sourceUrl) {
-      fileContentSnippet = `This summary is based on the provided URL: ${sourceUrl}. A real implementation would fetch and process this URL.`;
+      summaryText = `This is a placeholder summary. In a real application, the AI would analyze the content from the URL (${sourceUrl}) to generate this text.`;
     }
 
     let titlePrefix = "AI Generated";
@@ -40,7 +40,7 @@ serve(async (req) => {
 
     const mockData = {
       title: `${titlePrefix}: Project for European Democratic Engagement`,
-      summary: fileContentSnippet,
+      summary: summaryText,
       objectives: [
         { value: "To increase youth voter turnout by 15% in the next European elections." },
         { value: "To establish a network of 50 youth ambassadors for democracy." },
