@@ -18,7 +18,7 @@ import { FormFieldArray } from "@/components/project-profile/FormFieldArray";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
-import { Sparkles, Loader2, Wand2 } from "lucide-react";
+import { Sparkles, Loader2, Wand2, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Select,
@@ -113,49 +113,46 @@ const ProjectProfilePage = () => {
   function onSubmit(data: ProjectProfileValues) {
     console.log(data);
     toast.success("Project Profile Saved!", {
-      description: "Your project data has been successfully updated.",
+      description: "You can now proceed to generate project outputs in Step 3.",
     });
     setIsProfileSaved(true);
   }
 
   return (
-    <div>
-      <h1 className="text-3xl font-bold text-gray-800">Project Profile</h1>
-      <p className="mt-1 text-gray-600">
-        Define your core project data here. This information will be reused across all funding applications.
-      </p>
-
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Step 1: AI-Assisted Profile Creation</CardTitle>
-          <CardDescription>Upload documents or provide a URL for the AI to auto-fill the project profile.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="source-files">Upload Documents (PDF, Word)</Label>
-            <Input id="source-files" type="file" multiple onChange={handleFileChange} accept=".pdf,.doc,.docx" />
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-2xl">Create Your Project Application</CardTitle>
+        <CardDescription>Follow the steps below to generate your funding application using AI.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-8">
+        {/* --- STEP 1 --- */}
+        <section>
+          <h3 className="text-xl font-semibold">Step 1: Provide Source Information</h3>
+          <p className="text-muted-foreground text-sm mt-1">Upload documents or provide a URL. The AI will use this to help fill out your profile.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+            <div className="space-y-2">
+              <Label htmlFor="source-files">Upload Documents (PDF, Word)</Label>
+              <Input id="source-files" type="file" multiple onChange={handleFileChange} accept=".pdf,.doc,.docx" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="source-url">Or provide a URL</Label>
+              <Input id="source-url" type="url" placeholder="https://example.com/project-info" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} />
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="source-url">Or provide a URL</Label>
-            <Input id="source-url" type="url" placeholder="https://example.com/project-info" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} />
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button onClick={handleAutofill} disabled={isAutofilling}>
+          <Button onClick={handleAutofill} disabled={isAutofilling} className="mt-4">
             {isAutofilling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-            {isAutofilling ? "Analyzing..." : "Auto-fill with AI"}
+            {isAutofilling ? "Analyzing..." : "Auto-fill Profile with AI"}
           </Button>
-        </CardFooter>
-      </Card>
+        </section>
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Core Project Information</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <Separator />
+
+        {/* --- STEP 2 --- */}
+        <section>
+          <h3 className="text-xl font-semibold">Step 2: Define Your Project</h3>
+          <p className="text-muted-foreground text-sm mt-1">Review the auto-filled information or enter your project details manually, then save.</p>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              {/* Form fields are collapsed for brevity, but are the same as before */}
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 mt-4">
               <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Project Title</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="funding_scheme" render={({ field }) => (<FormItem><FormLabel>Funding Scheme</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a funding scheme" /></SelectTrigger></FormControl><SelectContent>{funds.map((fund) => (<SelectItem key={fund.path} value={fund.name}>{fund.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="summary" render={({ field }) => (<FormItem><FormLabel>Project Summary</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -173,57 +170,63 @@ const ProjectProfilePage = () => {
               <FormField control={form.control} name="ethics" render={({ field }) => (<FormItem><FormLabel>Ethics Considerations</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="diversity" render={({ field }) => (<FormItem><FormLabel>Diversity & Inclusion</FormLabel><FormControl><Textarea className="resize-y" {...field} /></FormControl><FormMessage /></FormItem>)} />
               <div className="flex justify-end">
-                <Button type="submit">Save Profile</Button>
+                <Button type="submit">Save Profile & Unlock Next Step</Button>
               </div>
             </form>
           </Form>
-        </CardContent>
-      </Card>
+        </section>
 
-      {isProfileSaved && (
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Step 2: AI-Suggested Project Outputs</CardTitle>
-            <CardDescription>Based on your profile, the AI can suggest some concrete project outputs. Choose one to proceed.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {suggestedOutputs.length === 0 ? (
-              <div className="text-center">
-                <Button onClick={handleGenerateOutputs} disabled={isGeneratingOutputs}>
-                  {isGeneratingOutputs ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                  {isGeneratingOutputs ? "Generating Ideas..." : "Generate Output Ideas"}
-                </Button>
-              </div>
-            ) : (
-              <RadioGroup value={selectedOutput} onValueChange={setSelectedOutput}>
-                <div className="space-y-4">
-                  {suggestedOutputs.map((output) => (
-                    <Label key={output.id} htmlFor={output.id} className="flex items-start space-x-4 border rounded-md p-4 hover:bg-accent has-[:checked]:bg-accent has-[:checked]:ring-2 has-[:checked]:ring-ring">
-                      <RadioGroupItem value={output.id} id={output.id} />
-                      <div className="flex-1">
-                        <p className="font-semibold">{output.title}</p>
-                        <p className="text-sm text-muted-foreground">{output.description}</p>
-                      </div>
-                    </Label>
-                  ))}
+        <Separator />
+
+        {/* --- STEP 3 --- */}
+        <section>
+          <fieldset disabled={!isProfileSaved}>
+            <h3 className="text-xl font-semibold">Step 3: Generate & Select Project Outputs</h3>
+            <p className="text-muted-foreground text-sm mt-1">Let the AI suggest concrete project outputs based on your profile.</p>
+            
+            <div className="mt-4">
+              {!isProfileSaved ? (
+                <div className="flex flex-col items-center justify-center text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
+                  <Lock className="h-8 w-8 mb-2" />
+                  <p className="font-semibold">This step is locked.</p>
+                  <p>Please save your project profile in Step 2 to proceed.</p>
                 </div>
-              </RadioGroup>
-            )}
-          </CardContent>
-          {suggestedOutputs.length > 0 && (
-            <CardFooter className="flex justify-between items-center">
-               <Button variant="outline" onClick={handleGenerateOutputs} disabled={isGeneratingOutputs}>
-                  {isGeneratingOutputs ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                  {isGeneratingOutputs ? "Regenerating..." : "Regenerate"}
-                </Button>
-              <Button onClick={handleGenerateApplication} disabled={!selectedOutput}>
-                Generate Application with Selected Output
-              </Button>
-            </CardFooter>
-          )}
-        </Card>
-      )}
-    </div>
+              ) : suggestedOutputs.length === 0 ? (
+                <div className="text-center">
+                  <Button onClick={handleGenerateOutputs} disabled={isGeneratingOutputs}>
+                    {isGeneratingOutputs ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                    {isGeneratingOutputs ? "Generating Ideas..." : "Generate Output Ideas"}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <RadioGroup value={selectedOutput} onValueChange={setSelectedOutput}>
+                    {suggestedOutputs.map((output) => (
+                      <Label key={output.id} htmlFor={output.id} className="flex items-start space-x-4 border rounded-md p-4 hover:bg-accent has-[:checked]:bg-accent has-[:checked]:ring-2 has-[:checked]:ring-ring cursor-pointer">
+                        <RadioGroupItem value={output.id} id={output.id} />
+                        <div className="flex-1">
+                          <p className="font-semibold">{output.title}</p>
+                          <p className="text-sm text-muted-foreground">{output.description}</p>
+                        </div>
+                      </Label>
+                    ))}
+                  </RadioGroup>
+                  <div className="flex justify-between items-center pt-4">
+                    <Button variant="outline" onClick={handleGenerateOutputs} disabled={isGeneratingOutputs}>
+                      {isGeneratingOutputs ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                      {isGeneratingOutputs ? "Regenerating..." : "Regenerate"}
+                    </Button>
+                    <Button onClick={handleGenerateApplication} disabled={!selectedOutput}>
+                      Generate Application with Selected Output
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </fieldset>
+        </section>
+      </CardContent>
+    </Card>
   );
 };
 
