@@ -19,7 +19,7 @@ import { FormFieldArray } from "@/components/project-profile/FormFieldArray";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
-import { Sparkles, Loader2, Wand2, Lock } from "lucide-react";
+import { Sparkles, Loader2, Wand2, Lock, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Select,
@@ -36,6 +36,11 @@ interface SuggestedOutput {
   id: string;
   title: string;
   description: string;
+  details: {
+    objectives: { value: string }[];
+    activities: { value: string }[];
+    risks: { value: string }[];
+  };
 }
 
 const ProjectProfilePage = () => {
@@ -114,24 +119,16 @@ const ProjectProfilePage = () => {
 
   const handleGenerateOutputs = async () => {
     setIsGeneratingOutputs(true);
-    const toastId = toast.loading("AI is generating project output ideas...");
+    const toastId = toast.loading("AI is generating detailed project outputs...");
     try {
       const projectProfile = form.getValues();
-      const formData = new FormData();
-      
-      formData.append('projectProfile', JSON.stringify(projectProfile));
-      formData.append('sourceUrl', sourceUrl);
-      sourceFiles.forEach((file, index) => {
-        formData.append(`file-${index}`, file);
-      });
-
       const { data, error } = await supabase.functions.invoke("generate-outputs", {
-        body: formData,
+        body: { projectProfile: JSON.stringify(projectProfile) }
       });
 
       if (error) throw new Error(error.message);
       setSuggestedOutputs(data);
-      toast.success("Here are some output ideas!", { id: toastId });
+      toast.success("Here are some detailed output ideas!", { id: toastId });
     } catch (error) {
       toast.error("Failed to generate outputs.", { id: toastId, description: (error as Error).message });
     } finally {
@@ -139,9 +136,28 @@ const ProjectProfilePage = () => {
     }
   };
 
+  const handleOutputSelection = (outputId: string) => {
+    setSelectedOutput(outputId);
+    const selected = suggestedOutputs.find(o => o.id === outputId);
+    if (selected) {
+      form.setValue('objectives', selected.details.objectives, { shouldValidate: true });
+      form.setValue('activities', selected.details.activities, { shouldValidate: true });
+      
+      const hasRisksField = currentTemplate.some(f => f.name === 'risks');
+      if (hasRisksField) {
+        form.setValue('risks', selected.details.risks, { shouldValidate: true });
+      }
+      
+      toast.info("Project details have been updated.", {
+        description: "Scroll up to Step 3 to review and edit the new details before generating the application."
+      });
+    }
+  };
+
   const handleGenerateApplication = async () => {
-    if (!selectedOutput) {
-      toast.error("Please select a project output first.");
+    const isValid = await form.trigger();
+    if (!isValid) {
+      toast.error("Please fix the errors in the form before generating the application.");
       return;
     }
 
@@ -256,7 +272,7 @@ const ProjectProfilePage = () => {
         <section>
           <fieldset disabled={!isProfileSaved}>
             <h3 className="text-xl font-semibold">Step 4: Generate & Select Project Outputs</h3>
-            <p className="text-muted-foreground text-sm mt-1">Let the AI suggest concrete project outputs based on your profile.</p>
+            <p className="text-muted-foreground text-sm mt-1">Let the AI suggest detailed project outputs. Selecting one will update the form in Step 3 for your review.</p>
             
             <div className="mt-4">
               {!isProfileSaved ? (
@@ -274,7 +290,7 @@ const ProjectProfilePage = () => {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <RadioGroup value={selectedOutput} onValueChange={setSelectedOutput}>
+                  <RadioGroup value={selectedOutput} onValueChange={handleOutputSelection}>
                     {suggestedOutputs.map((output) => (
                       <Label key={output.id} htmlFor={output.id} className="flex items-start space-x-4 border rounded-md p-4 hover:bg-accent has-[:checked]:bg-accent has-[:checked]:ring-2 has-[:checked]:ring-ring cursor-pointer">
                         <RadioGroupItem value={output.id} id={output.id} />
@@ -291,6 +307,7 @@ const ProjectProfilePage = () => {
                       {isGeneratingOutputs ? "Regenerating..." : "Regenerate"}
                     </Button>
                     <Button onClick={handleGenerateApplication} disabled={!selectedOutput}>
+                      <FileText className="mr-2 h-4 w-4" />
                       Generate Application with Selected Output
                     </Button>
                   </div>
