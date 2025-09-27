@@ -2,7 +2,7 @@ import { useLocation, Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download, FileText } from "lucide-react";
-import { htmlToDocx } from 'html-to-docx';
+import HTMLtoDOCX from 'html-to-docx';
 import { marked } from 'marked';
 import { useEffect, useState } from "react";
 
@@ -32,7 +32,7 @@ const ApplicationPreviewPage = () => {
 
   const handleDownloadDocx = async () => {
     if (!applicationHtml) return;
-    const fileBuffer = await htmlToDocx(applicationHtml, undefined, {
+    const fileBuffer = await HTMLtoDOCX(applicationHtml, undefined, {
       table: { row: { cantSplit: true } },
       footer: true,
       pageNumber: true,
